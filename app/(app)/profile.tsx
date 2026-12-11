@@ -12,6 +12,12 @@ import {
   View,
 } from "react-native";
 import { profileService } from "../../services/business/profileService";
+import { useAppDispatch, useAppSelector } from "../../store";
+import {
+  deleteProfileRequest,
+  fetchProfileRequest,
+  saveProfileRequest,
+} from "../../store/profileSlice";
 import { StudentProfile } from "../../types";
 
 const EMPTY: StudentProfile = { name: "", course: "", year: "", studentId: "" };
@@ -25,29 +31,49 @@ const YEAR_OPTIONS = [
 ];
 
 export default function ProfileScreen() {
+  const dispatch = useAppDispatch();
+  const { data, loading, error: saveError } = useAppSelector((s) => s.profile);
+
   const [form, setForm] = useState<StudentProfile>(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [yearPickerVisible, setYearPickerVisible] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
+  // useEffect: ask the saga to load the profile once, when the screen mounts
   useEffect(() => {
-    profileService.getProfile().then((p) => p && setForm(p));
-  }, []);
+    dispatch(fetchProfileRequest());
+  }, [dispatch]);
+
+  // useEffect: whenever the store's profile changes, fill the form with it
+  useEffect(() => {
+    if (data) setForm(data);
+  }, [data]);
+
+  // useEffect: after Save is pressed, report the result once loading finishes
+  useEffect(() => {
+    if (!submitted || loading) return;
+    setSubmitted(false);
+    if (saveError) Alert.alert("Could not save", saveError);
+    else Alert.alert("Saved", "Profile saved to the cloud.");
+  }, [submitted, loading, saveError]);
 
   const update = <K extends keyof StudentProfile>(
     key: K,
     value: StudentProfile[K],
   ) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const handleSave = async () => {
-    const result = await profileService.saveProfile(form);
-    if (!result.success) {
-      setErrors(result.errors ?? []);
+  const handleSave = () => {
+    // Validation stays in the Business Layer
+    const { valid, errors: problems } = profileService.validateProfile(form);
+    if (!valid) {
+      setErrors(problems);
       return;
     }
     setErrors([]);
-    Alert.alert("Saved", "Profile information saved.");
+    dispatch(saveProfileRequest(form)); // dispatch first so loading is already true
+    setSubmitted(true);
   };
 
   const handleDelete = () => {
@@ -56,8 +82,8 @@ export default function ProfileScreen() {
       {
         text: "Delete",
         style: "destructive",
-        onPress: async () => {
-          await profileService.deleteProfile();
+        onPress: () => {
+          dispatch(deleteProfileRequest());
           setForm(EMPTY);
         },
       },
@@ -78,9 +104,9 @@ export default function ProfileScreen() {
     setScanning(true);
   };
 
-  const handleBarcodeScanned = ({ data }: { data: string }) => {
+  const handleBarcodeScanned = ({ data: scanned }: { data: string }) => {
     setScanning(false);
-    const cleaned = data.replace(/[^0-9]/g, "").slice(0, 10);
+    const cleaned = scanned.replace(/[^0-9]/g, "").slice(0, 10);
     update("studentId", cleaned);
   };
 
@@ -124,10 +150,7 @@ export default function ProfileScreen() {
         label="Full name"
         placeholder="Enter name (no numbers)"
         value={form.name}
-        onChangeText={(v) => {
-          const noNumbers = v.replace(/[0-9]/g, "");
-          update("name", noNumbers);
-        }}
+        onChangeText={(v) => update("name", v.replace(/[0-9]/g, ""))}
       />
 
       <Field
@@ -206,10 +229,9 @@ export default function ProfileScreen() {
             keyboardType="number-pad"
             maxLength={10}
             value={form.studentId}
-            onChangeText={(v) => {
-              const digitsOnly = v.replace(/[^0-9]/g, "").slice(0, 10);
-              update("studentId", digitsOnly);
-            }}
+            onChangeText={(v) =>
+              update("studentId", v.replace(/[^0-9]/g, "").slice(0, 10))
+            }
           />
         </View>
         <TouchableOpacity style={styles.scanBtn} onPress={openScanner}>
@@ -217,8 +239,12 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-        <Text style={styles.saveBtnText}>Save</Text>
+      <TouchableOpacity
+        style={styles.saveBtn}
+        onPress={handleSave}
+        disabled={loading}
+      >
+        <Text style={styles.saveBtnText}>{loading ? "Saving…" : "Save"}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
         <Text style={styles.deleteBtnText}>Delete profile</Text>
@@ -288,13 +314,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  dropdownValue: {
-    fontSize: 15,
-    color: "#1e293b",
-  },
-  dropdownPlaceholder: {
-    color: "#94a3b8",
-  },
+  dropdownValue: { fontSize: 15, color: "#1e293b" },
+  dropdownPlaceholder: { color: "#94a3b8" },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
@@ -308,9 +329,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
     padding: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
     elevation: 5,
   },
   modalTitle: {
@@ -332,14 +350,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
   },
-  modalOptionText: {
-    fontSize: 15,
-    color: "#334155",
-  },
-  modalOptionTextSelected: {
-    color: "#2563eb",
-    fontWeight: "700",
-  },
+  modalOptionText: { fontSize: 15, color: "#334155" },
+  modalOptionTextSelected: { color: "#2563eb", fontWeight: "700" },
   idRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   scanBtn: {
     backgroundColor: "#e2e8f0",
