@@ -1,20 +1,28 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import ProfileCard from "../../components/ProfileCard";
 import UserHeader from "../../components/UserHeader";
 import { useAuth } from "../../context/AuthContext";
 import { profileService } from "../../services/business/profileService";
-import { AppPreferences, StudentProfile } from "../../types";
+import { useAppDispatch, useAppSelector } from "../../store";
+import { fetchProfileRequest } from "../../store/profileSlice";
+import { AppPreferences } from "../../types";
 
 export default function DashboardScreen() {
   const { logout } = useAuth();
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const dispatch = useAppDispatch();
+  const { data: profile, loading } = useAppSelector((s) => s.profile);
   const [prefs, setPrefs] = useState<AppPreferences | null>(null);
 
+  // useEffect: ask the saga to load the profile once, when the screen mounts
+  useEffect(() => {
+    dispatch(fetchProfileRequest());
+  }, [dispatch]);
+
+  // Preferences are local, non-sensitive data, so they stay in AsyncStorage
   useFocusEffect(
     useCallback(() => {
-      profileService.getProfile().then(setProfile);
       profileService.getPreferences().then(setPrefs);
     }, []),
   );
@@ -42,17 +50,18 @@ export default function DashboardScreen() {
       ) : (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyText}>
-            No profile saved yet. Go to the Profile tab to add one.
+            {loading
+              ? "Loading…"
+              : "No profile saved yet. Go to the Profile tab to add one."}
           </Text>
         </View>
       )}
 
       <Text style={styles.sectionTitle}>Architecture note</Text>
       <Text style={styles.note}>
-        This screen only reads from profileService (Business Layer). It never
-        imports AsyncStorage/SecureStore directly — that boundary is what lets
-        the Data Layer change (e.g. swap in a real backend) without touching
-        this screen.
+        This screen never calls Supabase. It dispatches fetchProfileRequest, a
+        saga calls the service, and the reducer puts the result in the store,
+        which this screen reads with useAppSelector.
       </Text>
     </ScrollView>
   );
