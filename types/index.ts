@@ -12,6 +12,11 @@ export interface StudentProfile {
   year: string;
   studentId: string;
   avatarUri?: string;
+  lastVerifiedLocation?: {
+    latitude: number;
+    longitude: number;
+    timestamp: number;
+  };
 }
 
 // Non-sensitive app preferences -> AsyncStorage
@@ -32,3 +37,14 @@ export interface SessionState {
   isAuthenticated: boolean;
   isLoading: boolean;
 }
+
+// Non-sensitive entries stored in Supabase (never put passwords here)
+export interface InfoEntry {
+  id: string;
+  title: string;
+  category: string;
+  value: string;
+  createdAt: string;
+}
+
+export type NewInfoEntry = Omit<InfoEntry, "id" | "createdAt">;

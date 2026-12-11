@@ -88,7 +88,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Secure Student Wallet</Text>
+      <Text style={styles.title}>Personal Information Manager</Text>
       <Text style={styles.subtitle}>
         {pinAlreadySet
           ? "Enter your PIN to continue"
