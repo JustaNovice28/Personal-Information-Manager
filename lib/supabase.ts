@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, Session } from "@supabase/supabase-js";
 import "react-native-url-polyfill/auto";
 
 export const supabase = createClient(
@@ -16,11 +16,22 @@ export const supabase = createClient(
 );
 
 // Reuse the stored session, or create an anonymous one on first launch.
-export async function ensureSession() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session;
+let pendingSession: Promise<Session | null> | null = null;
 
-  const { data: created, error } = await supabase.auth.signInAnonymously();
-  if (error) throw error;
-  return created.session;
+// Reuse the stored session, or create an anonymous one on first launch.
+// Concurrent callers share one sign-in instead of creating several users.
+export function ensureSession(): Promise<Session | null> {
+  if (!pendingSession) {
+    pendingSession = (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) return data.session;
+
+      const { data: created, error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      return created.session;
+    })().finally(() => {
+      pendingSession = null;
+    });
+  }
+  return pendingSession;
 }
