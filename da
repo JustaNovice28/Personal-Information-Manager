@@ -1,0 +1,19 @@
+  dev[m
+  feature/auth-login[m
+  feature/components-ui[m
+  feature/preferences-native[m
+  feature/profile-dashboard[m
+* [32mfeature/redux-store[m
+  feature/storage-layer[m
+  feature/supabase-service[m
+  main[m
+  [31mremotes/origin/HEAD[m -> origin/main
+  [31mremotes/origin/dev[m
+  [31mremotes/origin/feature/auth-login[m
+  [31mremotes/origin/feature/components-ui[m
+  [31mremotes/origin/feature/preferences-native[m
+  [31mremotes/origin/feature/profile-dashboard[m
+  [31mremotes/origin/feature/storage-layer[m
+  [31mremotes/origin/feature/supabase-service[m
+  [31mremotes/origin/kirklan[m
+  [31mremotes/origin/main[m

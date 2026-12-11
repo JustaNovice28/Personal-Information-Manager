@@ -1,6 +1,8 @@
+import { store } from "@/store";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { Provider } from "react-redux";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 
 function RouteGuard() {
@@ -24,9 +26,11 @@ function RouteGuard() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <StatusBar style="auto" />
-      <RouteGuard />
-    </AuthProvider>
+    <Provider store={store}>
+      <AuthProvider>
+        <StatusBar style="auto" />
+        <RouteGuard />
+      </AuthProvider>
+    </Provider>
   );
 }
