@@ -51,7 +51,7 @@ export default function AppTabsLayout() {
             <Ionicons
               name={focused ? "wallet" : "wallet-outline"}
               size={size}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -64,7 +64,7 @@ export default function AppTabsLayout() {
             <Ionicons
               name={focused ? "person" : "person-outline"}
               size={size}
-              color={color}
+              color={color as string}
             />
           ),
         }}
@@ -77,7 +77,7 @@ export default function AppTabsLayout() {
             <Ionicons
               name={focused ? "settings" : "settings-outline"}
               size={size}
-              color={color}
+              color={color as string}
             />
           ),
         }}

@@ -1,5 +1,8 @@
+import { ensureSession } from "@/lib/supabase";
+import { store } from "@/store";
+import { fetchProfileRequest } from "@/store/profileSlice";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import ProfileCard from "../../components/ProfileCard";
 import UserHeader from "../../components/UserHeader";
@@ -18,6 +21,20 @@ export default function DashboardScreen() {
       profileService.getPreferences().then(setPrefs);
     }, []),
   );
+
+  useEffect(() => {
+    store.dispatch(fetchProfileRequest());
+    setTimeout(
+      () => console.log("STATE:", JSON.stringify(store.getState())),
+      1000,
+    );
+  }, []);
+
+  useEffect(() => {
+    ensureSession()
+      .then((s) => console.log("SESSION OK, user id:", s?.user.id))
+      .catch((e) => console.log("SESSION ERROR:", e.message));
+  }, []);
 
   return (
     <ScrollView
